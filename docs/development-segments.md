@@ -27,6 +27,8 @@ Fewer distinct called numbers and shorter subscriptions show a consistent orderi
 
 ## Related inputs and source definitions
 
+The [association analysis](development-associations.md) compares all non-redundant, varying fields with churn and shows how the inputs relate to each other.
+
 - **Voice usage overlaps.** Seconds of use and call frequency have a Spearman rank correlation of **0.93**. They may capture much of the same behavior, which matters when interpreting a model's individual coefficients.
 - **Customer Value needs a definition.** Its rank correlation with SMS frequency is **0.81**. The public source describes it as a calculated value and leaves its formula unspecified. Confirm its definition and availability at campaign time before relying on it. [UCI dataset documentation](https://archive.ics.uci.edu/dataset/563/iranian%2Bchurn%2Bdataset)
 - **Charge Amount needs a range check.** UCI describes the field as an ordinal scale from 0 to 9. In the development CSV, six rows have code `10`. The analysis preserves the published values and records the discrepancy for later preprocessing. [UCI dataset documentation](https://archive.ics.uci.edu/dataset/563/iranian%2Bchurn%2Bdataset)
