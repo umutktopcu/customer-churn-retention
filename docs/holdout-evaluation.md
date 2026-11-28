@@ -25,6 +25,8 @@ The two lists both captured 14 of the 25 churn cases. The model alone captured t
 
 Both methods contacted all 14 records with a complaint. The advantage came from how the model ranked customers without a complaint. The difference rests on four churn cases that appeared on only one of the lists, so the size of the gain is uncertain. The test profiles come from the same source cohort, and recorded activity is a proxy for outreach eligibility. These results measure the ability to identify observed churn. A campaign with a comparison group is needed to estimate how many departures the outreach would prevent.
 
+The [retention scenarios](retention-scenarios.md) use these fixed rankings to show what changes at other outreach capacities and how a campaign effect could be measured.
+
 ## Reproduce the comparison
 
 After completing the [data and environment setup](exploratory-analysis.md#reproduce-the-analysis), run:

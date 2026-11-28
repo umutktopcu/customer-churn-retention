@@ -1,11 +1,51 @@
 # Customer Churn and Retention
 
-This project studies how a telecom retention team could prioritize outreach when it can contact only 10% of eligible customers. In a held-out evaluation, four-feature logistic regression captured 17 of 25 observed churn cases, compared with 15 for the complaint-and-usage rule. Each list contained 47 records. [Holdout evaluation](docs/holdout-evaluation.md)
+Which customers should a telecom retention team contact when it can reach only 10% of eligible customers? This project uses the UCI Iranian Churn dataset to compare logistic regression with an outreach rule that prioritizes complaints and then customers who call fewer distinct numbers.
 
-The first stage profiles the UCI Iranian Churn dataset and investigates whether its recorded activity status can serve as a proxy for campaign eligibility. The [data audit](docs/data-audit.md) explains the data source, initial findings, and how to reproduce the analysis.
+## Held-out result
 
-The [development and test split](docs/exploratory-analysis.md) documents the active cohort, the grouped holdout, and the first exploratory comparisons.
+| Method | Contacts | Churn cases captured | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: |
+| Complaint and usage rule | 47 | 15 of 25 | 31.91% | 60% |
+| Four-feature logistic regression | 47 | 17 of 25 | 36.17% | 68% |
 
-The [outreach baselines](docs/retention-baselines.md) compare random selection and two complaint-first rules under the same contact budget.
+The model captured two additional churn cases at the same budget. Both lists captured 11 cases with a recorded complaint. Among records without a complaint, the model captured six cases and the rule captured four. [Holdout results and error analysis](docs/holdout-evaluation.md)
 
-The [logistic regression comparison](docs/logistic-regression.md) tests whether a model improves on the strongest outreach rule and whether call duration or a mid-volume usage flag adds value.
+At 23 contacts, the model still captured 17 cases. At 71 contacts, the rule captured 19 and the model captured 17. These results describe the same cohort at alternative budgets. The [retention scenarios](docs/retention-scenarios.md) show the capacity comparison, illustrative break-even calculations, and a randomized experiment for measuring the effect of an offer.
+
+![Observed churn cases captured at four outreach budgets.](docs/figures/retention-capacity.png)
+
+## Analysis
+
+1. [Data audit](docs/data-audit.md) documents the source, records repeated profiles, and examines campaign eligibility.
+2. [Exploration and split](docs/exploratory-analysis.md) describes the active development and test cohorts. The [segment analysis](docs/development-segments.md) and [correlation analysis](docs/development-associations.md) examine what distinguishes customers who leave without a complaint.
+3. [Outreach baselines](docs/retention-baselines.md) compare random selection and complaint-first policies at the same budget.
+4. [Logistic regression](docs/logistic-regression.md) compares the four-feature model with call duration and a mid-volume usage flag as additions. Model selection uses five grouped development folds.
+5. [Holdout evaluation](docs/holdout-evaluation.md) and [retention scenarios](docs/retention-scenarios.md) report the fixed-budget result and translate the rankings into campaign questions.
+
+## Reproduce
+
+The project was verified with Python 3.14. Use the original **Iranian Churn** download from UCI. The source describes features from months 1–9 and the churn outcome at the end of month 12. Dataset license is CC BY 4.0. [UCI dataset and attribution](https://doi.org/10.24432/C5JW3Z)
+
+From the repository root, run these commands to download the data and reproduce the analysis:
+
+```bash
+mkdir -p data/raw
+curl -fL 'https://archive.ics.uci.edu/static/public/563/iranian+churn+dataset.zip' -o data/raw/iranian-churn.zip
+unzip -n data/raw/iranian-churn.zip 'Customer Churn.csv' -d data/raw
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+.venv/bin/python analysis/01_data_audit.py
+.venv/bin/python analysis/explore_training_data.py
+.venv/bin/python analysis/profile_churn_segments.py
+.venv/bin/python analysis/profile_churn_associations.py
+.venv/bin/python analysis/evaluate_baselines.py
+.venv/bin/python analysis/evaluate_logistic_models.py
+.venv/bin/python analysis/evaluate_holdout.py
+.venv/bin/python analysis/compare_retention_scenarios.py
+```
+
+## Limits
+
+The source covers one operator and one observation cohort. Recorded active status serves as a proxy for campaign eligibility and identical feature profiles stay together in each split. The holdout contains 25 churn cases, so one case shifts recall by four percentage points. Estimating prevented churn and campaign returns requires prospective outreach and a comparison group.
