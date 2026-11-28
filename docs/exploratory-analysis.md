@@ -24,6 +24,8 @@ The holdout stays reserved for final model evaluation. With 25 churn cases, one 
 
 Customer complaints show a strong association with churn in the development cohort. The complaint rate is based on 69 records, and the contractual plan rate includes only four churn cases. These are descriptive comparisons. Estimating the effect of addressing a complaint or changing a plan would require intervention data.
 
+The [segment analysis](development-segments.md) examines the 52 churn cases without a complaint, checks relationships among input fields, and tests how repeated profiles affect the complaint rates.
+
 ## Reproduce the analysis
 
 Download the original CSV using the [data audit instructions](data-audit.md#source-and-reproduction). The split was verified with Python 3.14 and the versions in `requirements.txt`. From the repository root, run:
