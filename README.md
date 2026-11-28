@@ -7,3 +7,5 @@ The first stage profiles the UCI Iranian Churn dataset and investigates whether 
 The [development and test split](docs/exploratory-analysis.md) documents the active cohort, the grouped holdout, and the first exploratory comparisons.
 
 The [outreach baselines](docs/retention-baselines.md) compare random selection and two complaint-first rules under the same contact budget.
+
+The [logistic regression comparison](docs/logistic-regression.md) tests whether a model improves on the strongest outreach rule and whether call duration or a mid-volume usage flag adds value.

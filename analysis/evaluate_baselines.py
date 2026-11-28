@@ -11,6 +11,19 @@ CONTACT_BUDGET_PERCENT = 10
 TIE_BREAK_SEED = 42
 
 
+def shuffle_for_ties(records, fold):
+    positions = Random(TIE_BREAK_SEED + fold).sample(range(len(records)), len(records))
+    return records.iloc[positions]
+
+
+def rank_complaint_then_numbers(records):
+    has_complaint = records["Complains"].eq(1)
+    without_complaint = records.loc[~has_complaint].sort_values(
+        "Distinct Called Numbers", kind="stable"
+    )
+    return pd.concat([records.loc[has_complaint], without_complaint])
+
+
 def evaluate_baselines(development):
     fold_results = []
     for fold, (_, validation_positions) in enumerate(grouped_splits(development), start=1):
@@ -20,14 +33,9 @@ def evaluate_baselines(development):
         churn_cases = validation["Churn"].sum()
 
         # Share one random order so the rules use the same tie-break within a fold.
-        shuffled_positions = Random(TIE_BREAK_SEED + fold).sample(range(record_count), record_count)
-        random_order = validation.iloc[shuffled_positions]
+        random_order = shuffle_for_ties(validation, fold)
         complaint_order = random_order.sort_values("Complains", ascending=False, kind="stable")
-        has_complaint = complaint_order["Complains"].eq(1)
-        fewer_numbers_first = complaint_order.loc[~has_complaint].sort_values(
-            "Distinct Called Numbers", kind="stable"
-        )
-        complaint_then_numbers = pd.concat([complaint_order.loc[has_complaint], fewer_numbers_first])
+        complaint_then_numbers = rank_complaint_then_numbers(random_order)
 
         fold_results.append({
             "fold": fold,
