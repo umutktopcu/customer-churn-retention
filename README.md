@@ -6,4 +6,4 @@ The first stage profiles the UCI Iranian Churn dataset and investigates whether 
 
 The [development and test split](docs/exploratory-analysis.md) documents the active cohort, the grouped holdout, and the first exploratory comparisons.
 
-The [outreach baselines](docs/retention-baselines.md) compare random selection with complaint-first targeting under the same contact budget.
+The [outreach baselines](docs/retention-baselines.md) compare random selection and two complaint-first rules under the same contact budget.

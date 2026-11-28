@@ -23,6 +23,11 @@ def evaluate_baselines(development):
         shuffled_positions = Random(TIE_BREAK_SEED + fold).sample(range(record_count), record_count)
         random_order = validation.iloc[shuffled_positions]
         complaint_order = random_order.sort_values("Complains", ascending=False, kind="stable")
+        has_complaint = complaint_order["Complains"].eq(1)
+        fewer_numbers_first = complaint_order.loc[~has_complaint].sort_values(
+            "Distinct Called Numbers", kind="stable"
+        )
+        complaint_then_numbers = pd.concat([complaint_order.loc[has_complaint], fewer_numbers_first])
 
         fold_results.append({
             "fold": fold,
@@ -31,6 +36,7 @@ def evaluate_baselines(development):
             "churn_cases": churn_cases,
             "random_hits": random_order.head(capacity)["Churn"].sum(),
             "complaint_first_hits": complaint_order.head(capacity)["Churn"].sum(),
+            "complaint_then_numbers_hits": complaint_then_numbers.head(capacity)["Churn"].sum(),
             "random_expected_hits": capacity * churn_cases / record_count,
         })
 
@@ -47,7 +53,12 @@ def main():
     total_churn = results["churn_cases"].sum()
     print(f"\nDevelopment totals: {total_contacts} contacts, {total_churn} churn cases")
 
-    for name, column in [("Random selection", "random_hits"), ("Complaint first", "complaint_first_hits")]:
+    rules = [
+        ("Random selection", "random_hits"),
+        ("Complaint first", "complaint_first_hits"),
+        ("Complaint, then fewer distinct numbers", "complaint_then_numbers_hits"),
+    ]
+    for name, column in rules:
         hits = results[column].sum()
         precision = hits / total_contacts
         recall = hits / total_churn
