@@ -1,31 +1,31 @@
 # Retention Capacity and Campaign Design
 
-The [primary holdout comparison](holdout-evaluation.md) fixed the outreach budget at 10%. The scenarios below use the same 474 records, frozen rankings, and 25 observed churn cases to describe what widening the lists would capture. Each budget is rounded down to a whole number of contacts. Budget choices are compared descriptively on this cohort.
+The [primary holdout comparison](holdout-evaluation.md) assumed the team could target 10% of the cohort. Outreach capacity is the maximum number of records each method can select. The scenarios below use the same 474 records, frozen rankings, and 25 observed churn cases. The cap is rounded down to a whole number of records. A live campaign would set this limit using available resources and the outreach channel.
 
-## Cases captured at four budgets
+## Cases captured at four outreach capacities
 
-| Nominal budget | Contacts per method | Rule captures | Model captures | Model minus rule |
+| Share of eligible records | Records selected per method | Rule captures | Model captures | Model minus rule |
 | --- | ---: | ---: | ---: | ---: |
 | 5% | 23 | 12 | 17 | +5 |
 | 10% | 47 | 15 | 17 | +2 |
 | 15% | 71 | 19 | 17 | −2 |
 | 20% | 94 | 19 | 18 | −1 |
 
-![Observed churn cases captured by logistic regression and the complaint-and-usage rule at four nominal contact budgets.](figures/retention-capacity.png)
+![Observed churn cases captured by logistic regression and the complaint-and-usage rule at four outreach capacities.](figures/retention-capacity.png)
 
-The model found 17 cases in its first 23 contacts. Its next 48 contacts contained zero observed churn cases in this cohort. The rule reached 19 cases by 71 contacts and led at the two larger budgets. This comparison shows where each list concentrates cases and leaves budget selection for a future cohort or campaign.
+The model found 17 cases in its first 23 selections. Its next 48 selections contained zero observed churn cases in this cohort. The rule reached 19 cases by 71 selections and led at the two larger capacities. This comparison shows where each list concentrates cases. A future cohort can help validate which capacity is useful in practice.
 
 ## Illustrative costs and break-even
 
-Let `c` be the average cost per targeted record, including labor, delivery, and expected offer costs. Let `V` be the contribution margin from one prevented departure over the evaluation horizon, before subtracting the campaign cost. Let `u` be the fraction of targeted customers who would otherwise leave and who stay because of the outreach. The scenario applies one cost, one contribution value, and one nonnegative effect assumption across both policies and all budgets.
+Let `c` be the average cost per targeted record, including labor, delivery, and expected offer costs. Let `V` be the contribution margin from one prevented departure over the evaluation horizon, before subtracting the campaign cost. Let `u` be the fraction of targeted customers who would otherwise leave and who stay because of the outreach. The scenario applies one cost, one contribution value, and one nonnegative effect assumption across both policies and all capacities.
 
 ```text
 Expected departures prevented = observed churn cases captured × u
-Projected net value = observed churn cases captured × u × V − contacts × c
-Break-even u = contacts × c / (observed churn cases captured × V)
+Projected net value = observed churn cases captured × u × V − records selected × c
+Break-even u = records selected × c / (observed churn cases captured × V)
 ```
 
-For illustration, set `c = 1` and `V = 20` in hypothetical monetary units. At 47 contacts, preventing about **13.82%** of the model's targeted would-be departures would cover its costs. The rule would need **15.67%**. The figures below vary that assumption and use the same 47 contacts for both methods.
+For illustration, set `c = 1` and `V = 20` in hypothetical monetary units. At 47 selected records, preventing about **13.82%** of the model's targeted would-be departures would cover its costs. The rule would need **15.67%**. The figures below vary that assumption and use the same 47 selections for both methods.
 
 | Assumed fraction prevented | Rule net value | Model net value |
 | --- | ---: | ---: |
@@ -44,7 +44,7 @@ These are scenario estimates in hypothetical units. Observed campaign costs, con
 
 ## Reproduce the scenarios
 
-Complete the [data and environment setup](exploratory-analysis.md#reproduce-the-analysis), then run this command from the repository root. The script prints the scenario at each budget and generates the capacity figure.
+Complete the [data and environment setup](exploratory-analysis.md#reproduce-the-analysis), then run this command from the repository root. The script prints the scenario at each capacity and generates the figure.
 
 ```bash
 .venv/bin/python analysis/compare_retention_scenarios.py \

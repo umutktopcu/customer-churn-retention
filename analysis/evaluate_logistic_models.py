@@ -5,7 +5,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from evaluate_baselines import CONTACT_BUDGET_PERCENT, rank_complaint_then_numbers, shuffle_for_ties
+from evaluate_baselines import CONTACT_CAPACITY_PERCENT, rank_complaint_then_numbers, shuffle_for_ties
 from explore_training_data import DATA_PATH, grouped_splits, split_active_customers
 
 
@@ -72,7 +72,7 @@ def evaluate_models(development):
     for fold, (train_positions, validation_positions) in enumerate(grouped_splits(development), start=1):
         train = model_records.iloc[train_positions]
         validation = shuffle_for_ties(model_records.iloc[validation_positions], fold)
-        capacity = len(validation) * CONTACT_BUDGET_PERCENT // 100
+        capacity = len(validation) * CONTACT_CAPACITY_PERCENT // 100
         selections = {BASELINE_NAME: rank_complaint_then_numbers(validation).head(capacity)}
 
         for method, features in FEATURE_SETS.items():

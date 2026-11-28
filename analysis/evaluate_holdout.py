@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from evaluate_baselines import CONTACT_BUDGET_PERCENT, rank_complaint_then_numbers, shuffle_for_ties
+from evaluate_baselines import CONTACT_CAPACITY_PERCENT, rank_complaint_then_numbers, shuffle_for_ties
 from evaluate_logistic_models import BASELINE_NAME, CORE_FEATURES, CORE_NAME, rank_model_contacts
 from explore_training_data import DATA_PATH, split_active_customers
 
@@ -21,7 +21,7 @@ def rank_holdout(development, holdout):
 
 def evaluate_holdout(development, holdout):
     holdout, rankings = rank_holdout(development, holdout)
-    capacity = len(holdout) * CONTACT_BUDGET_PERCENT // 100
+    capacity = len(holdout) * CONTACT_CAPACITY_PERCENT // 100
     rule_contacts = rankings[BASELINE_NAME].head(capacity)
     model_contacts = rankings[CORE_NAME].head(capacity)
 

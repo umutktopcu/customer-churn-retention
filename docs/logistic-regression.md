@@ -10,7 +10,7 @@ The models and rule use the same five [grouped development folds](exploratory-an
 
 ## Development performance
 
-| Method | Contacts | Churn captured | Precision at budget | Recall at budget | Captured without a complaint |
+| Method | Records selected | Churn captured | Precision | Recall | Captured without a complaint |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Complaint then distinct numbers | 185 | 66 | 35.68% | 66.00% | 18 |
 | Logistic regression with four features | 185 | 75 | 40.54% | 75.00% | 27 |
@@ -31,7 +31,7 @@ The four-feature and call-duration models captured 11 churn cases missed by the 
 
 Error analysis found that 20 of the 25 churn cases missed by the four-feature model among records without a complaint were in the 83–151 band. These 25 cases were outside the segment with at most 15 distinct called numbers and at most 28 months of subscription. The experiment kept the band fixed and applied the flag to all development records.
 
-The flag moved two churn cases from the target segment into the contact list. It also moved four churn cases out of the list, all among records without a complaint. The net change was two fewer cases captured at the same budget. The flagged model improved in one fold, tied in one, and captured fewer cases in three.
+The flag moved two churn cases from the target segment into the contact list. It also moved four churn cases out of the list, all among records without a complaint. The net change was two fewer cases captured at the same capacity. The flagged model improved in one fold, tied in one, and captured fewer cases in three.
 
 The four-feature model was selected for the [holdout evaluation](holdout-evaluation.md). Feature choices came from this development cohort, so these grouped results support model selection and the holdout supplies a separate comparison. Groups use all published input fields. Records that differ in unused fields can still share identical model inputs. The source has no customer identifier to resolve those matches. [Data audit](data-audit.md#initial-findings)
 

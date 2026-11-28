@@ -1,25 +1,25 @@
-"""Describe how the frozen holdout rankings respond to alternative contact budgets."""
+"""Describe how the frozen holdout rankings respond to alternative outreach capacities."""
 
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 
 from matplotlib.figure import Figure
 import pandas as pd
 
-from evaluate_baselines import CONTACT_BUDGET_PERCENT
+from evaluate_baselines import CONTACT_CAPACITY_PERCENT
 from evaluate_holdout import rank_holdout
 from evaluate_logistic_models import BASELINE_NAME, CORE_NAME
 from explore_training_data import DATA_PATH, split_active_customers
 
 
-BUDGETS = (5, CONTACT_BUDGET_PERCENT, 15, 20)
+CAPACITY_PERCENTS = (5, CONTACT_CAPACITY_PERCENT, 15, 20)
 FIGURE_PATH = DATA_PATH.parents[2] / "docs" / "figures" / "retention-capacity.png"
 
 
-def compare_budgets(holdout, rankings, contact_cost, retained_value, prevented_fraction):
+def compare_capacities(holdout, rankings, contact_cost, retained_value, prevented_fraction):
     churn_cases = int(holdout["Churn"].sum())
     rows = []
-    for budget in BUDGETS:
-        contacts = len(holdout) * budget // 100
+    for capacity_percent in CAPACITY_PERCENTS:
+        contacts = len(holdout) * capacity_percent // 100
         for method, ranking in rankings.items():
             captured = int(ranking.head(contacts)["Churn"].sum())
             expected_prevented = captured * prevented_fraction
@@ -27,7 +27,7 @@ def compare_budgets(holdout, rankings, contact_cost, retained_value, prevented_f
             break_even = total_cost / (captured * retained_value) if captured else float("nan")
             rows.append({
                 "method": method,
-                "budget_percent": budget,
+                "capacity_percent": capacity_percent,
                 "contacts": contacts,
                 "captured": captured,
                 "precision": captured / contacts,
@@ -51,10 +51,10 @@ def save_capacity_figure(results, churn_cases):
         series = results.loc[results["method"].eq(method)]
         axis.plot(series["contacts"], series["captured"], label=label, color=color, marker=marker, linewidth=2)
 
-    budgets = results[["contacts", "budget_percent"]].drop_duplicates()
-    labels = [f"{contacts}\n({budget}%)" for contacts, budget in budgets.itertuples(index=False, name=None)]
-    axis.set_xticks(budgets["contacts"], labels)
-    axis.set_xlabel("Contacts and nominal budget")
+    capacities = results[["contacts", "capacity_percent"]].drop_duplicates()
+    labels = [f"{contacts}\n({percent}%)" for contacts, percent in capacities.itertuples(index=False, name=None)]
+    axis.set_xticks(capacities["contacts"], labels)
+    axis.set_xlabel("Records selected (nominal share of eligible records)")
     axis.set_ylabel("Observed churn cases captured")
     axis.set_title("Churn cases captured as outreach capacity increases", weight="bold", loc="left")
     axis.set_ylim(0, churn_cases + 1)
@@ -80,7 +80,7 @@ def main():
 
     development, holdout = split_active_customers(pd.read_csv(DATA_PATH))
     holdout, rankings = rank_holdout(development, holdout)
-    results = compare_budgets(holdout, rankings, args.contact_cost, args.retained_value, args.prevented_fraction)
+    results = compare_capacities(holdout, rankings, args.contact_cost, args.retained_value, args.prevented_fraction)
     print(f"Scenario assumptions: cost {args.contact_cost:g}, value {args.retained_value:g}, "
           f"prevented fraction {args.prevented_fraction:.1%}")
     print(results.to_string(index=False, formatters={
