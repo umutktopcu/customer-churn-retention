@@ -9,20 +9,21 @@ from sklearn.model_selection import StratifiedGroupKFold
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "Customer Churn.csv"
 
 
-def split_active_customers(records):
-    """Keep identical input profiles together and use the first fold as the holdout."""
-    active = records.loc[records["Status"].eq(1)]
-    feature_columns = active.columns.drop("Churn").tolist()
-    profile_ids = active.groupby(feature_columns, sort=False, dropna=False).ngroup()
-
-    # Five folds reserve about 20% of the records while keeping class ratios close.
+def grouped_splits(records):
+    """Yield five positional splits while keeping identical input profiles together."""
+    feature_columns = records.columns.drop("Churn").tolist()
+    profile_ids = records.groupby(feature_columns, sort=False, dropna=False).ngroup()
     splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
-    development_positions, test_positions = next(
-        splitter.split(active, y=active["Churn"], groups=profile_ids)
-    )
-    if set(profile_ids.iloc[development_positions]) & set(profile_ids.iloc[test_positions]):
-        raise RuntimeError("Identical profiles overlap between development and test data.")
+    for training, validation in splitter.split(records, y=records["Churn"], groups=profile_ids):
+        if set(profile_ids.iloc[training]) & set(profile_ids.iloc[validation]):
+            raise RuntimeError("Identical profiles overlap between split partitions.")
+        yield training, validation
 
+
+def split_active_customers(records):
+    """Use the first grouped fold as the holdout for the active cohort."""
+    active = records.loc[records["Status"].eq(1)]
+    development_positions, test_positions = next(grouped_splits(active))
     return active.iloc[development_positions], active.iloc[test_positions]
 
 
