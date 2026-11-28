@@ -26,6 +26,14 @@ def build_model():
     return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, l1_ratio=0.0, max_iter=1000))
 
 
+def rank_model_contacts(train, validation, features, capacity):
+    model = build_model().fit(train[features], train["Churn"])
+    # Preserve the seeded validation order when two records receive the same score.
+    scores = pd.Series(model.predict_proba(validation[features])[:, 1], index=validation.index)
+    ranked_indices = scores.sort_values(ascending=False, kind="stable").head(capacity).index
+    return validation.loc[ranked_indices]
+
+
 def score_contact_lists(fold, validation, selections):
     hits_by_method = {
         method: selected.loc[selected["Churn"].eq(1)] for method, selected in selections.items()
@@ -68,11 +76,7 @@ def evaluate_models(development):
         selections = {BASELINE_NAME: rank_complaint_then_numbers(validation).head(capacity)}
 
         for method, features in FEATURE_SETS.items():
-            model = build_model().fit(train[features], train["Churn"])
-            # Preserve the same seeded order when two records receive the same score.
-            scores = pd.Series(model.predict_proba(validation[features])[:, 1], index=validation.index)
-            ranked_indices = scores.sort_values(ascending=False, kind="stable").head(capacity).index
-            selections[method] = validation.loc[ranked_indices]
+            selections[method] = rank_model_contacts(train, validation, features, capacity)
 
         fold_results.extend(score_contact_lists(fold, validation, selections))
 
