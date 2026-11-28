@@ -20,7 +20,7 @@ The full development set contains 1,894 records and 100 churn cases. The subset 
 | Call failures | −0.035 | −0.038 |
 | Charge band | −0.033 | −0.048 |
 
-Complaint has the largest observed association with churn. Distinct called numbers rank highest by absolute correlation among the remaining fields in both populations. The ordering identifies candidates for evaluation. Predictive value needs a comparison against the same contact budget, and campaign effects require intervention data.
+Complaint has the largest observed association with churn. Distinct called numbers rank highest by absolute correlation among the remaining fields in both populations. The ordering identifies candidates for evaluation. Predictive value needs a comparison at the same outreach capacity, and campaign effects require intervention data.
 
 ## Association between input fields
 

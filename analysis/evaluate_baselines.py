@@ -1,4 +1,4 @@
-"""Compare outreach rules under the same contact budget on development data."""
+"""Compare outreach rules at the same capacity on development data."""
 
 from random import Random
 
@@ -7,7 +7,7 @@ import pandas as pd
 from explore_training_data import DATA_PATH, grouped_splits, split_active_customers
 
 
-CONTACT_BUDGET_PERCENT = 10
+CONTACT_CAPACITY_PERCENT = 10
 TIE_BREAK_SEED = 42
 
 
@@ -29,7 +29,7 @@ def evaluate_baselines(development):
     for fold, (_, validation_positions) in enumerate(grouped_splits(development), start=1):
         validation = development.iloc[validation_positions]
         record_count = len(validation)
-        capacity = record_count * CONTACT_BUDGET_PERCENT // 100
+        capacity = record_count * CONTACT_CAPACITY_PERCENT // 100
         churn_cases = validation["Churn"].sum()
 
         # Share one random order so the rules use the same tie-break within a fold.

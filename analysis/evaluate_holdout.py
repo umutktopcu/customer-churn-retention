@@ -2,19 +2,28 @@
 
 import pandas as pd
 
-from evaluate_baselines import CONTACT_BUDGET_PERCENT, rank_complaint_then_numbers, shuffle_for_ties
+from evaluate_baselines import CONTACT_CAPACITY_PERCENT, rank_complaint_then_numbers, shuffle_for_ties
 from evaluate_logistic_models import BASELINE_NAME, CORE_FEATURES, CORE_NAME, rank_model_contacts
 from explore_training_data import DATA_PATH, split_active_customers
 
 
-def evaluate_holdout(development, holdout):
+def rank_holdout(development, holdout):
+    """Return both frozen rankings with the same seeded tie order."""
     development = development.rename(columns=lambda name: " ".join(name.split()))
     holdout = holdout.rename(columns=lambda name: " ".join(name.split()))
     holdout = shuffle_for_ties(holdout, fold=0)
-    capacity = len(holdout) * CONTACT_BUDGET_PERCENT // 100
+    rankings = {
+        BASELINE_NAME: rank_complaint_then_numbers(holdout),
+        CORE_NAME: rank_model_contacts(development, holdout, CORE_FEATURES, len(holdout)),
+    }
+    return holdout, rankings
 
-    rule_contacts = rank_complaint_then_numbers(holdout).head(capacity)
-    model_contacts = rank_model_contacts(development, holdout, CORE_FEATURES, capacity)
+
+def evaluate_holdout(development, holdout):
+    holdout, rankings = rank_holdout(development, holdout)
+    capacity = len(holdout) * CONTACT_CAPACITY_PERCENT // 100
+    rule_contacts = rankings[BASELINE_NAME].head(capacity)
+    model_contacts = rankings[CORE_NAME].head(capacity)
 
     outcomes = holdout[["Churn", "Complains"]].assign(
         rule_contact=holdout.index.isin(rule_contacts.index),
