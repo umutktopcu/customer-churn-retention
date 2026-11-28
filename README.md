@@ -8,4 +8,4 @@ The [development and test split](docs/exploratory-analysis.md) documents the act
 
 The [outreach baselines](docs/retention-baselines.md) compare random selection and two complaint-first rules under the same contact budget.
 
-The [logistic regression comparison](docs/logistic-regression.md) tests whether a model improves on the strongest outreach rule and whether call duration adds value.
+The [logistic regression comparison](docs/logistic-regression.md) tests whether a model improves on the strongest outreach rule and whether call duration or a mid-volume usage flag adds value.

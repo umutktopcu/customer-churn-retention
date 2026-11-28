@@ -1,4 +1,4 @@
-"""Compare two logistic regression rankings with the strongest outreach rule."""
+"""Compare logistic regression rankings with the strongest outreach rule."""
 
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -10,9 +10,13 @@ from explore_training_data import DATA_PATH, grouped_splits, split_active_custom
 
 
 CORE_FEATURES = ["Complains", "Distinct Called Numbers", "Subscription Length", "Frequency of SMS"]
+CORE_NAME = "Logistic (4 features)"
+MID_VOLUME_FEATURE = "Mid-volume communication"
+MID_VOLUME_NAME = "Logistic (+ mid-volume flag)"
 FEATURE_SETS = {
-    "Logistic (4 features)": CORE_FEATURES,
+    CORE_NAME: CORE_FEATURES,
     "Logistic (+ call duration)": [*CORE_FEATURES, "Seconds of Use"],
+    MID_VOLUME_NAME: [*CORE_FEATURES, MID_VOLUME_FEATURE],
 }
 BASELINE_NAME = "Complaint then distinct numbers"
 
@@ -22,38 +26,55 @@ def build_model():
     return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, l1_ratio=0.0, max_iter=1000))
 
 
-def score_contact_list(fold, method, validation, selected, baseline_hits):
-    captured = selected.loc[selected["Churn"].eq(1)]
-    return {
-        "fold": fold,
-        "method": method,
-        "contacts": len(selected),
-        "captured": len(captured),
-        "captured_without_complaint": captured["Complains"].eq(0).sum(),
-        "available_churn": validation["Churn"].sum(),
-        "gained_vs_rule": len(captured.index.difference(baseline_hits)),
-        "lost_vs_rule": len(baseline_hits.difference(captured.index)),
+def score_contact_lists(fold, validation, selections):
+    hits_by_method = {
+        method: selected.loc[selected["Churn"].eq(1)] for method, selected in selections.items()
     }
+    baseline_hits = hits_by_method[BASELINE_NAME].index
+    core_hits = hits_by_method[CORE_NAME].index
+    earlier_segment = validation["Distinct Called Numbers"].le(15) & validation["Subscription Length"].le(28)
+    target_segment = validation.loc[
+        validation["Complains"].eq(0) & ~earlier_segment & validation[MID_VOLUME_FEATURE].eq(1)
+    ]
+
+    for method, captured in hits_by_method.items():
+        yield {
+            "fold": fold,
+            "method": method,
+            "contacts": len(selections[method]),
+            "captured": len(captured),
+            "captured_without_complaint": captured["Complains"].eq(0).sum(),
+            "available_churn": validation["Churn"].sum(),
+            "captured_in_target_segment": len(captured.index.intersection(target_segment.index)),
+            "available_in_target_segment": target_segment["Churn"].sum(),
+            "gained_vs_rule": len(captured.index.difference(baseline_hits)),
+            "lost_vs_rule": len(baseline_hits.difference(captured.index)),
+            "gained_vs_core": len(captured.index.difference(core_hits)),
+            "lost_vs_core": len(core_hits.difference(captured.index)),
+        }
 
 
 def evaluate_models(development):
     development = development.rename(columns=lambda name: " ".join(name.split()))
+    total_communications = development["Frequency of use"] + development["Frequency of SMS"]
+    # Use the fixed band from error analysis and retain the original grouping fields.
+    mid_volume = total_communications.between(83, 151).astype(int)
+    model_records = development.assign(**{MID_VOLUME_FEATURE: mid_volume})
     fold_results = []
     for fold, (train_positions, validation_positions) in enumerate(grouped_splits(development), start=1):
-        train = development.iloc[train_positions]
-        validation = shuffle_for_ties(development.iloc[validation_positions], fold)
+        train = model_records.iloc[train_positions]
+        validation = shuffle_for_ties(model_records.iloc[validation_positions], fold)
         capacity = len(validation) * CONTACT_BUDGET_PERCENT // 100
-        baseline_list = rank_complaint_then_numbers(validation).head(capacity)
-        baseline_hits = baseline_list.index[baseline_list["Churn"].eq(1)]
-        fold_results.append(score_contact_list(fold, BASELINE_NAME, validation, baseline_list, baseline_hits))
+        selections = {BASELINE_NAME: rank_complaint_then_numbers(validation).head(capacity)}
 
         for method, features in FEATURE_SETS.items():
             model = build_model().fit(train[features], train["Churn"])
             # Preserve the same seeded order when two records receive the same score.
             scores = pd.Series(model.predict_proba(validation[features])[:, 1], index=validation.index)
             ranked_indices = scores.sort_values(ascending=False, kind="stable").head(capacity).index
-            selected = validation.loc[ranked_indices]
-            fold_results.append(score_contact_list(fold, method, validation, selected, baseline_hits))
+            selections[method] = validation.loc[ranked_indices]
+
+        fold_results.extend(score_contact_lists(fold, validation, selections))
 
     return pd.DataFrame(fold_results)
 
@@ -67,15 +88,21 @@ def main():
     print("Churn captured by validation fold")
     print(captured_by_fold[method_order].to_string())
 
-    counts = [
-        "contacts", "captured", "captured_without_complaint", "available_churn", "gained_vs_rule", "lost_vs_rule",
+    overall = [
+        "contacts", "captured", "captured_without_complaint", "available_churn",
+        "gained_vs_rule", "lost_vs_rule",
     ]
-    summary = results.groupby("method", sort=False)[counts].sum()
+    diagnostics = ["captured_in_target_segment", "available_in_target_segment", "gained_vs_core", "lost_vs_core"]
+    summary = results.groupby("method", sort=False)[overall + diagnostics].sum()
     summary["precision"] = summary["captured"] / summary["contacts"]
     summary["recall"] = summary["captured"] / summary["available_churn"]
     summary["missed"] = summary["available_churn"] - summary["captured"]
     print("\nDevelopment totals")
-    print(summary.to_string(formatters={"precision": "{:.2%}".format, "recall": "{:.2%}".format}))
+    metrics = overall + ["precision", "recall", "missed"]
+    print(summary[metrics].to_string(formatters={"precision": "{:.2%}".format, "recall": "{:.2%}".format}))
+
+    print("\nMid-volume error analysis and change against the four-feature model")
+    print(summary[diagnostics].to_string())
 
 
 if __name__ == "__main__":
