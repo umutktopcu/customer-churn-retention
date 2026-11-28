@@ -33,7 +33,7 @@ Error analysis found that 20 of the 25 churn cases missed by the four-feature mo
 
 The flag moved two churn cases from the target segment into the contact list. It also moved four churn cases out of the list, all among records without a complaint. The net change was two fewer cases captured at the same budget. The flagged model improved in one fold, tied in one, and captured fewer cases in three.
 
-The four-feature model remains the candidate for holdout evaluation. Feature choices came from this development cohort, so these grouped results support model selection and the holdout supplies a separate comparison. Groups use all published input fields. Records that differ in unused fields can still share identical model inputs. The source has no customer identifier to resolve those matches. [Data audit](data-audit.md#initial-findings)
+The four-feature model was selected for the [holdout evaluation](holdout-evaluation.md). Feature choices came from this development cohort, so these grouped results support model selection and the holdout supplies a separate comparison. Groups use all published input fields. Records that differ in unused fields can still share identical model inputs. The source has no customer identifier to resolve those matches. [Data audit](data-audit.md#initial-findings)
 
 ## Reproduce the comparison
 
