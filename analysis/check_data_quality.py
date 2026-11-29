@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from explore_training_data import DATA_PATH, identify_profiles, split_active_customers
+from explore_training_data import DATA_PATH, identify_profiles, prepare_development, split_active_customers
 
 
 COUNT_FIELDS = (
@@ -114,8 +114,13 @@ def main():
         raise SystemExit("Resolve the schema errors above before constructing analysis cohorts.")
 
     development, _ = split_active_customers(records)
-    cohorts = {"Full CSV": records, "Recorded active": records.loc[records["Status"].eq(1)],
-               "Development": development}
+    prepared, _ = prepare_development(development)
+    cohorts = {
+        "Full CSV": records,
+        "Recorded active": records.loc[records["Status"].eq(1)],
+        "Original development": development,
+        "Prepared development": prepared,
+    }
     print("\nProfile counts")
     print(pd.DataFrame({name: profile_counts(frame) for name, frame in cohorts.items()}).to_string())
     report_repeat_order(raw)

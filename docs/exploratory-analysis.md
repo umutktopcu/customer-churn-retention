@@ -1,4 +1,4 @@
-# Development and Test Split
+# Original Development and Test Split
 
 The main analysis uses the 2,368 records marked active (`Status = 1`) as a proxy for customers eligible for retention outreach. The exact timing and operational definition of `Status` are unclear. Within this cohort, 125 records are labeled as churn. They represent 121 distinct profiles across the published feature fields. [Data audit](data-audit.md)
 
@@ -11,7 +11,7 @@ An identical profile has the same values across all original feature columns. Th
 | Development | 1,894 | 100 | 5.28% |
 | Reserved test | 474 | 25 | 5.27% |
 
-The holdout stays reserved for final model evaluation. With 25 churn cases, one additional case found changes holdout recall by four percentage points. Report counts alongside percentages when comparing outreach lists.
+The [published holdout evaluation](holdout-evaluation.md) uses this original split. With 25 churn cases, one additional case found changes holdout recall by four percentage points. Subsequent experiments use the [prepared development data](data-quality.md#prepared-data-for-subsequent-experiments) and retain the original split for historical comparisons.
 
 ## Initial development findings
 

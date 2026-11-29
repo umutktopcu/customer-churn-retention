@@ -32,6 +32,17 @@ def split_active_customers(records):
     return active.iloc[development_positions], active.iloc[test_positions]
 
 
+def prepare_development(development):
+    """Return the cleaned records and original validation fold for each source index."""
+    development = development.rename(columns=lambda field: " ".join(field.split()))
+    fold_by_record = pd.Series(0, index=development.index, name="validation_fold")
+    for fold, (_, validation_positions) in enumerate(grouped_splits(development), start=1):
+        fold_by_record.iloc[validation_positions] = fold
+
+    # Assign folds before removing exact repeats to preserve the established partitions.
+    return development.drop_duplicates(keep="first"), fold_by_record
+
+
 def main():
     records = pd.read_csv(DATA_PATH)
     development, test = split_active_customers(records)

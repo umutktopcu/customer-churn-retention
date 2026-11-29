@@ -25,18 +25,18 @@ The audit checks the expected headers, missing fields, numeric parsing, finite v
 
 ## Review flags and repeated profiles
 
-| Check | Full CSV | Recorded active | Development |
-| --- | ---: | ---: | ---: |
-| Records | 3,150 | 2,368 | 1,894 |
-| Distinct profiles across all input fields | 2,836 | 2,166 | 1,733 |
-| Profiles with multiple rows | 162 | 109 | 88 |
-| Exact repeats beyond the first matching row | 300 | 202 | 161 |
-| Identical input profiles with both outcome labels | 14 | 0 | 0 |
-| Undocumented charge code `10` | 7 | 7 | 6 |
-| Distinct called numbers exceed reported calls | 120 | 73 | 58 |
-| Call failures exceed reported calls | 3 | 0 | 0 |
+| Check | Full CSV | Recorded active | Original development | Prepared development |
+| --- | ---: | ---: | ---: | ---: |
+| Records | 3,150 | 2,368 | 1,894 | 1,733 |
+| Distinct profiles across all input fields | 2,836 | 2,166 | 1,733 | 1,733 |
+| Profiles with multiple rows | 162 | 109 | 88 | 0 |
+| Exact repeats beyond the first matching row | 300 | 202 | 161 | 0 |
+| Identical input profiles with both outcome labels | 14 | 0 | 0 | 0 |
+| Undocumented charge code `10` | 7 | 7 | 6 | 6 |
+| Distinct called numbers exceed reported calls | 120 | 73 | 58 | 52 |
+| Call failures exceed reported calls | 3 | 0 | 0 | 0 |
 
-Zero reported calls and zero call duration agree across all records. The 120 rows with more distinct numbers than reported calls would violate a subset relationship if the two fields covered the same events. The public documentation leaves the counting rules unclear. This affects a current model input, so it matters more to the current model than the charge code discrepancy. Preserve the raw counts and request the source definitions before deriving a distinct-numbers-per-call feature or making a permanent correction. Of the 58 flagged development records, one has the churn label.
+Zero reported calls and zero call duration agree across all records. The 120 rows with more distinct numbers than reported calls would violate a subset relationship if the two fields covered the same events. The public documentation leaves the counting rules unclear. This affects a current model input. Of the 52 flagged records in prepared development, one has the churn label. A distinct-numbers-per-call feature or permanent correction would require the source definitions.
 
 An upper-tail check compares the median, 99th percentile, and maximum for each development measurement. For example, the number of distinct called numbers has a median of 26, a 99th percentile of 82, and a maximum of 97. The source supplies no upper limit for that count, so the distribution alone gives no evidence that 97 is an error. Zero calls also accompany zero duration in all 154 such records in the full CSV. Preserve recorded zeros and large values unless the source provides a rule or a corrected value.
 
@@ -61,8 +61,9 @@ The comparison keeps the existing five grouped development folds and deduplicate
 | Complaint and usage rule | 63 | 16 | 37.06% | 64.95% |
 | Logistic regression, all training rows | 73 | 26 | 42.94% | 75.26% |
 | Logistic regression, deduplicated training | 73 | 26 | 42.94% | 75.26% |
+| Logistic regression, deduplicated training with flagged counts excluded | 73 | 26 | 42.94% | 75.26% |
 
-Deduplicating the training rows changed two selections across the five folds and preserved the same 73 captured cases. The model's 10 additional captures over the rule all came from records without a complaint. With fewer evaluation rows, the earlier 185-selection result and this 170-selection result describe different evaluation lists.
+Deduplicating the training rows changed two selections across the five folds and preserved the same 73 captured cases. The model captured 10 more churn cases without a complaint than the rule and matched it among records with a complaint. Excluding rows with more distinct called numbers than reported calls from deduplicated training changed none of the 170 selections. This supports retaining the flagged counts under the current protocol. With fewer evaluation rows, the earlier 185-selection result and this 170-selection result describe different evaluation lists.
 
 ## Earlier training-only sensitivity checks
 
@@ -79,11 +80,18 @@ Both experiments use the existing four-feature logistic model, the same five gro
 
 Each alternative improved one development fold by one case and tied in the other four. The exclusion removed 41–52 training rows per fold. Both alternatives are sensitive to a single position near the cutoff. The revised development approach gives each retained row equal weight and keeps the flagged counts pending clarification of the source definitions. The frequency mismatch and the meaning of activity status remain questions for the data owner.
 
+## Prepared data for subsequent experiments
+
+Use `split_active_customers` followed by `prepare_development` in `analysis/explore_training_data.py`. The prepared development data contains 1,733 rows and 97 churn cases. Every row appears in validation once across the five folds, and the original source indices identify the rows. The fold assignment returned alongside the data is split metadata. Model inputs exclude `Churn` and the split metadata, and learned transformations such as scaling are fitted within each training fold.
+
+The prepared data uses normalized headers and preserves observed values, including zeros, documented extreme values, and the flagged counts. The checks found no missing values requiring imputation. Recorded activity remains an eligibility proxy. The original holdout already informed the published result, so it serves as a historical comparison for subsequent experiments. An independent estimate for a revised model requires a new evaluation cohort.
+
 ## Reproduce the checks
 
 Use the [data and environment setup](../README.md#reproduce), then run:
 
 ```bash
+.venv/bin/python analysis/01_data_audit.py
 .venv/bin/python analysis/check_data_quality.py
 .venv/bin/python analysis/check_preprocessing_sensitivity.py
 .venv/bin/python analysis/evaluate_deduplicated.py
