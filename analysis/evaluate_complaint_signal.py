@@ -52,13 +52,13 @@ def summarize_ranking(predictions):
     return pd.DataFrame(rows)
 
 
-def compare_recall_targets(predictions):
+def compare_recall_targets(predictions, *, methods=(WITHOUT_COMPLAINT, CORE_NAME), recall_targets=RECALL_TARGETS):
     churn = predictions["Churn"].eq(1)
     rows = []
-    for method in (WITHOUT_COMPLAINT, CORE_NAME):
+    for method in methods:
         scores = predictions[method]
         _, recall, thresholds = precision_recall_curve(churn, scores)
-        for target in RECALL_TARGETS:
+        for target in recall_targets:
             # Choose the smallest flagged set that achieves the illustrated recall target.
             threshold = thresholds[recall[:-1] >= target][-1]
             flagged = scores.ge(threshold)
