@@ -17,7 +17,7 @@ At 23 selected records, the model still captured 17 cases. At 71, the rule captu
 
 ## Analysis
 
-1. [Data audit](docs/data-audit.md) documents the source, records repeated profiles, and examines campaign eligibility.
+1. [Data audit](docs/data-audit.md) documents the source and campaign eligibility. The [data quality report](docs/data-quality.md) checks every field and tests how two preprocessing choices affect the outreach rankings.
 2. [Exploration and split](docs/exploratory-analysis.md) describes the active development and test cohorts. The [segment analysis](docs/development-segments.md) and [correlation analysis](docs/development-associations.md) examine what distinguishes customers who leave without a complaint.
 3. [Outreach baselines](docs/retention-baselines.md) compare random selection and complaint-first policies at the same capacity.
 4. [Logistic regression](docs/logistic-regression.md) compares the four-feature model with call duration and a mid-volume usage flag as additions. Model selection uses five grouped development folds.
@@ -37,11 +37,13 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
 .venv/bin/python analysis/01_data_audit.py
+.venv/bin/python analysis/check_data_quality.py
 .venv/bin/python analysis/explore_training_data.py
 .venv/bin/python analysis/profile_churn_segments.py
 .venv/bin/python analysis/profile_churn_associations.py
 .venv/bin/python analysis/evaluate_baselines.py
 .venv/bin/python analysis/evaluate_logistic_models.py
+.venv/bin/python analysis/check_preprocessing_sensitivity.py
 .venv/bin/python analysis/evaluate_holdout.py
 .venv/bin/python analysis/compare_retention_scenarios.py
 ```

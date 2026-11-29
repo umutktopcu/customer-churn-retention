@@ -18,6 +18,8 @@ SHA-256 for the original CSV: `90d5fb6bd1630cd4de4b4d28fcf8b4cb92a8f6ab7484605b0
 
 ## Initial findings
 
+The [data quality report](data-quality.md) adds field-level checks, documents source inconsistencies, and tests preprocessing choices on the development data.
+
 - The CSV contains 3,150 records and 14 columns, with 13 features and the `Churn` label. No blank fields were found. `Churn = 1` appears in 495 records (15.71%).
 - An additional 300 rows exactly match an earlier row. Across 162 groups with identical features, 14 groups contain both churn labels. The published CSV has no customer ID, so identical values alone cannot establish whether records represent the same customer. Preserve these rows and evaluate splitting by identical feature profiles before training.
 - The CSV contains `Age` and `Age Group`. They encode the same five groups in this file. `Customer Value` is supplied as a calculated field, and the public documentation does not specify its formula. Its availability at scoring time needs confirmation before model use.

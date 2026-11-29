@@ -26,8 +26,15 @@ def build_model():
     return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, l1_ratio=0.0, max_iter=1000))
 
 
-def rank_model_contacts(train, validation, features, capacity):
-    model = build_model().fit(train[features], train["Churn"])
+def rank_model_contacts(train, validation, features, capacity, *, training_weights=None):
+    model = build_model()
+    fit_params = {}
+    if training_weights is not None:
+        fit_params = {
+            "standardscaler__sample_weight": training_weights,
+            "logisticregression__sample_weight": training_weights,
+        }
+    model.fit(train[features], train["Churn"], **fit_params)
     # Preserve the seeded validation order when two records receive the same score.
     scores = pd.Series(model.predict_proba(validation[features])[:, 1], index=validation.index)
     ranked_indices = scores.sort_values(ascending=False, kind="stable").head(capacity).index

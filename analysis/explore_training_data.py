@@ -9,10 +9,15 @@ from sklearn.model_selection import StratifiedGroupKFold
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "Customer Churn.csv"
 
 
+def identify_profiles(records):
+    """Assign the same ID to records with identical original input values."""
+    feature_columns = records.columns.drop("Churn").tolist()
+    return records.groupby(feature_columns, sort=False, dropna=False).ngroup()
+
+
 def grouped_splits(records):
     """Yield five positional splits while keeping identical input profiles together."""
-    feature_columns = records.columns.drop("Churn").tolist()
-    profile_ids = records.groupby(feature_columns, sort=False, dropna=False).ngroup()
+    profile_ids = identify_profiles(records)
     splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
     for training, validation in splitter.split(records, y=records["Churn"], groups=profile_ids):
         if set(profile_ids.iloc[training]) & set(profile_ids.iloc[validation]):
