@@ -2,14 +2,14 @@
 
 Which customers should a telecom retention team prioritize when it can target only 10% of eligible customers? This project uses the UCI Iranian Churn dataset to compare logistic regression with an outreach rule that prioritizes complaints and then customers who call fewer distinct numbers. The 10% cap is an assumed outreach capacity, expressed as the share of eligible records each method can select.
 
-## Held-out result
+## Original held-out result
 
 | Method | Records selected | Churn cases captured | Precision | Recall |
 | --- | ---: | ---: | ---: | ---: |
 | Complaint and usage rule | 47 | 15 of 25 | 31.91% | 60% |
 | Four-feature logistic regression | 47 | 17 of 25 | 36.17% | 68% |
 
-The model captured two additional churn cases at the same capacity. Both lists captured 11 cases with a recorded complaint. Among records without a complaint, the model captured six cases and the rule captured four. [Holdout results and error analysis](docs/holdout-evaluation.md)
+The model captured two additional churn cases at the same capacity. Both lists captured 11 cases with a recorded complaint. Among records without a complaint, the model captured six cases and the rule captured four. This result uses the original data preparation protocol. [Holdout results and error analysis](docs/holdout-evaluation.md)
 
 At 23 selected records, the model still captured 17 cases. At 71, the rule captured 19 and the model captured 17. These results describe the same cohort at alternative capacities. The [retention scenarios](docs/retention-scenarios.md) show the capacity comparison, illustrative break-even calculations, and a randomized experiment for measuring the effect of an offer.
 
@@ -17,7 +17,7 @@ At 23 selected records, the model still captured 17 cases. At 71, the rule captu
 
 ## Analysis
 
-1. [Data audit](docs/data-audit.md) documents the source, records repeated profiles, and examines campaign eligibility.
+1. [Data audit](docs/data-audit.md) documents the source and campaign eligibility. The [data quality report](docs/data-quality.md) checks every field, documents repeated row blocks, and compares the outreach rankings after retaining one row per exact match in development.
 2. [Exploration and split](docs/exploratory-analysis.md) describes the active development and test cohorts. The [segment analysis](docs/development-segments.md) and [correlation analysis](docs/development-associations.md) examine what distinguishes customers who leave without a complaint.
 3. [Outreach baselines](docs/retention-baselines.md) compare random selection and complaint-first policies at the same capacity.
 4. [Logistic regression](docs/logistic-regression.md) compares the four-feature model with call duration and a mid-volume usage flag as additions. Model selection uses five grouped development folds.
@@ -37,11 +37,14 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
 .venv/bin/python analysis/01_data_audit.py
+.venv/bin/python analysis/check_data_quality.py
 .venv/bin/python analysis/explore_training_data.py
 .venv/bin/python analysis/profile_churn_segments.py
 .venv/bin/python analysis/profile_churn_associations.py
 .venv/bin/python analysis/evaluate_baselines.py
 .venv/bin/python analysis/evaluate_logistic_models.py
+.venv/bin/python analysis/check_preprocessing_sensitivity.py
+.venv/bin/python analysis/evaluate_deduplicated.py
 .venv/bin/python analysis/evaluate_holdout.py
 .venv/bin/python analysis/compare_retention_scenarios.py
 ```
