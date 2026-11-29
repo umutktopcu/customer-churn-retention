@@ -1,16 +1,46 @@
 # How Much Does the Complaint Field Add?
 
-Removing the complaint field from the four-feature logistic model reduced churn captured from **73 to 50 of 97 cases** at the same outreach capacity. Of the 23 cases lost, 22 had a recorded complaint. The model without the field still found **25 of 50** churn cases among records without a complaint.
+Adding recorded complaints improved average precision across the full development rankings from **0.512 to 0.747**. To capture at least 80% of observed churn cases, the model with the complaint field flagged **350 records**, versus **618** for the model without it in the threshold comparison.
 
 ## Comparison setup
 
 The [prepared development data](data-quality.md#prepared-data-for-subsequent-experiments) contains 1,733 records. Among the 68 with a recorded complaint, 47 later churned (69.1%). Among the 1,665 without a complaint, 50 later churned (3.0%). These are observed rates within this dataset.
 
-Each fold fits the logistic models on roughly 1,386 records and ranks the other 346 or 347. Every record is ranked once by a model fitted on other folds. At the primary capacity of 10%, rounding down within each fold gives 34 selections per fold, or 170 overall. The capacity represents an outreach scenario. The evaluation ranks all records before applying the capacity limit.
+Each fold fits the logistic models on 1,386 or 1,387 records and scores the other 346 or 347. Every record receives a score from a model fitted on other folds. Both models use the same pipeline and hyperparameters. The three-feature model uses distinct called numbers, subscription length, and SMS frequency. The four-feature model adds `Complains`.
 
-Both models use the same pipeline and hyperparameters. The three-feature model uses distinct called numbers, subscription length, and SMS frequency. The four-feature model adds `Complains`. The complaint-only rule puts records with a complaint first and breaks ties with the shared seeded order. The complaint-and-usage rule ranks records without a complaint by fewest distinct called numbers after prioritizing complaints.
+The complaint-only rule prioritizes records with a complaint. The complaint-and-usage rule then ranks records without a complaint by fewest distinct called numbers. Both rules preserve equal priority for ties when measuring ranking quality. A shared seeded order resolves ties only when constructing a fixed-size outreach list.
 
-## Results at 170 selections
+## Ranking quality across all records
+
+Average precision summarizes how much precision the ranking maintains as recall increases. Precision is the share of flagged records that churned. Recall is the share of all observed churn cases the model caught. Average precision uses the full ranking and is averaged across the five validation folds here.
+
+| Method | All records | Records without complaint |
+| --- | ---: | ---: |
+| Complaint only | 0.372 | 0.030 |
+| Complaint and usage rule | 0.483 | 0.125 |
+| Logistic regression without complaint | 0.512 | 0.431 |
+| Four-feature logistic regression | **0.747** | **0.433** |
+
+Adding the complaint field improved average precision in all five folds. The two logistic models performed similarly within the group without a complaint, where the complaint value is constant. The remaining three features provide most of the ranking information within that group.
+
+## Trade-offs at different score thresholds
+
+A lower score threshold flags more records and can catch more observed churn cases. The table uses the highest threshold that reaches each illustrative recall target on the pooled validation scores. Scores are shown rounded.
+
+| Recall target | Model inputs | Score threshold | Flagged | Churn caught | Churn missed | False alarms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 70% | Four features | 0.16977 | 110 | 68 | 29 | 42 |
+| 70% | Without complaint | 0.05883 | 455 | 68 | 29 | 387 |
+| 80% | Four features | 0.04813 | 350 | 78 | 19 | 272 |
+| 80% | Without complaint | 0.03728 | 618 | 78 | 19 | 540 |
+| 90% | Four features | 0.01566 | 659 | 88 | 9 | 571 |
+| 90% | Without complaint | 0.02203 | 821 | 88 | 9 | 733 |
+
+For the four-feature model, moving from the 70% to the 80% target catches 10 more churn cases and adds 230 false alarms. Choosing an operating threshold requires a decision about the acceptable number or cost of false alarms relative to missed churn. These illustrative thresholds use development outcomes and scores from five fitted models. A selected threshold requires separate validation before use, and treating scores as probabilities requires a calibration check.
+
+## Outreach examples at fixed list sizes
+
+The 10% outreach example selects 34 records per fold after rounding down, or 170 in total. The list illustrates how the rankings behave when a team wants to select the same number of records with each method.
 
 | Method | Churn captured / 97 | With complaint / 47 | Without complaint / 50 | Precision |
 | --- | ---: | ---: | ---: | ---: |
@@ -23,9 +53,7 @@ The complaint-only rule and the three-feature model captured similar totals and 
 
 The four-feature model captured more cases than the three-feature model in every fold. Its gains were 3, 6, 2, 5, and 7 cases. Compared with the complaint-and-usage rule, it found 12 cases the rule missed and missed 2 the rule found, for a net gain of 10. Both changes occurred among records without a complaint.
 
-## Sensitivity to outreach capacity
-
-The table applies four cutoffs to the same rankings. This shows how the comparison changes as the outreach list grows.
+The table below applies four cutoffs to the same rankings as the outreach list grows.
 
 | Nominal capacity | Records selected | Complaint only | Complaint and usage | Logistic without complaint | Four-feature logistic |
 | --- | ---: | ---: | ---: | ---: | ---: |

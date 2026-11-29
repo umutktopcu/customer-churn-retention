@@ -1,6 +1,6 @@
 # Customer Churn and Retention
 
-Which customers should a telecom retention team prioritize when it can target only 10% of eligible customers? This project uses the UCI Iranian Churn dataset to compare logistic regression with an outreach rule that prioritizes complaints and then customers who call fewer distinct numbers. The 10% cap is an assumed outreach capacity, expressed as the share of eligible records each method can select.
+Which active telecom customers are most likely to leave, and how many false alarms come with identifying more churn cases? This project uses the UCI Iranian Churn dataset to compare logistic regression with rules based on complaints and usage. It evaluates the full risk ranking and explores how score thresholds trade off missed churn against false alarms. Fixed-size lists illustrate outreach scenarios.
 
 ## Original held-out result
 
@@ -22,7 +22,7 @@ At 23 selected records, the model still captured 17 cases. At 71, the rule captu
 3. [Outreach baselines](docs/retention-baselines.md) compare random selection and complaint-first policies at the same capacity.
 4. [Logistic regression](docs/logistic-regression.md) compares the four-feature model with call duration and a mid-volume usage flag as additions. Model selection uses five grouped development folds.
 5. [Holdout evaluation](docs/holdout-evaluation.md) and [retention scenarios](docs/retention-scenarios.md) report the result at the 10% capacity and translate the rankings into campaign questions.
-6. [Complaint signal](docs/complaint-signal.md) measures how removing the complaint field changes the rankings on the prepared development data at four outreach capacities.
+6. [Complaint signal](docs/complaint-signal.md) measures the field's contribution across all prepared development records and compares thresholds at several recall targets.
 
 ## Reproduce
 

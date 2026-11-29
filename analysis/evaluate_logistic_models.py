@@ -26,7 +26,8 @@ def build_model():
     return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, l1_ratio=0.0, max_iter=1000))
 
 
-def rank_model_contacts(train, validation, features, capacity, *, training_weights=None):
+def score_churn_risk(train, validation, features, *, training_weights=None):
+    """Fit the pipeline on training rows and score all validation rows."""
     model = build_model()
     fit_params = {}
     if training_weights is not None:
@@ -35,8 +36,12 @@ def rank_model_contacts(train, validation, features, capacity, *, training_weigh
             "logisticregression__sample_weight": training_weights,
         }
     model.fit(train[features], train["Churn"], **fit_params)
+    return pd.Series(model.predict_proba(validation[features])[:, 1], index=validation.index)
+
+
+def rank_model_contacts(train, validation, features, capacity, *, training_weights=None):
+    scores = score_churn_risk(train, validation, features, training_weights=training_weights)
     # Preserve the seeded validation order when two records receive the same score.
-    scores = pd.Series(model.predict_proba(validation[features])[:, 1], index=validation.index)
     ranked_indices = scores.sort_values(ascending=False, kind="stable").head(capacity).index
     return validation.loc[ranked_indices]
 
