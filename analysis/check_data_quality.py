@@ -101,6 +101,16 @@ def main():
     print("\nPublished age and age-group pairs")
     print(records[["Age Group", "Age"]].drop_duplicates().sort_values("Age Group").to_string(index=False))
 
+    measures = development[[field for field in COUNT_FIELDS if field != "Age"]]
+    tails = pd.DataFrame({
+        "zeros": measures.eq(0).sum(),
+        "median": measures.median(),
+        "99th_percentile": measures.quantile(0.99),
+        "maximum": measures.max(),
+    })
+    print("\nDevelopment measurement ranges and upper tails")
+    print(tails.round(2).to_string())
+
 
 if __name__ == "__main__":
     main()

@@ -40,6 +40,8 @@ Zero reported calls and zero call duration agree across all records. The 120 row
 
 The CSV has no customer identifier. Identical rows can come from different customers with the same observed values. All rows are retained in the primary analysis, and identical original input profiles stay together in development and validation splits. The 14 profiles with conflicting outcomes are in the non-active records. For the active cohort, the retained training weights are checked below.
 
+An upper-tail check compares the median, 99th percentile, and maximum for each development measurement. For example, the number of distinct called numbers has a median of 26, a 99th percentile of 82, and a maximum of 97. The source supplies no upper limit for that count, so the distribution alone gives no evidence that 97 is an error. Zero calls also accompany zero duration in all 154 such records in the full CSV. Preserve recorded zeros and large values unless the source provides a rule or a corrected value.
+
 ## Do these preprocessing choices change the outreach list?
 
 Both experiments use the existing four-feature logistic model, the same five grouped development folds, and 37 selections per fold. Each experiment changes training only. The validation records and the original holdout definition stay fixed.
