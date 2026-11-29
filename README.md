@@ -24,6 +24,7 @@ At 23 selected records, the model still captured 17 cases. At 71, the rule captu
 5. [Holdout evaluation](docs/holdout-evaluation.md) and [retention scenarios](docs/retention-scenarios.md) report the result at the 10% capacity and translate the rankings into campaign questions.
 6. [Complaint signal](docs/complaint-signal.md) measures the field's contribution across all prepared development records and compares thresholds at several recall targets.
 7. [Model for customers without a complaint](docs/no-complaint-model.md) tests whether training within that group improves ranking or flags fewer records at the same churn capture.
+8. [Feature analysis without a complaint](docs/no-complaint-features.md) reviews the full field set, profiles shared errors, and compares one input change at a time.
 
 ## Reproduce
 
@@ -51,6 +52,7 @@ python3 -m venv .venv
 .venv/bin/python analysis/compare_retention_scenarios.py
 .venv/bin/python analysis/evaluate_complaint_signal.py
 .venv/bin/python analysis/evaluate_no_complaint_model.py
+.venv/bin/python analysis/evaluate_no_complaint_features.py
 ```
 
 ## Limits

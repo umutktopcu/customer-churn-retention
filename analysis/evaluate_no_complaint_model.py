@@ -21,25 +21,34 @@ def score_specialist_folds(development, reference_scores):
     segment_folds = fold_by_record.loc[segment.index]
     reference = reference_scores.loc[reference_scores[COMPLAINT_FIELD].eq(0)]
     features = [field for field in CORE_FEATURES if field != COMPLAINT_FIELD]
+    return score_segment_variants(segment, segment_folds, reference, {SPECIALIST_NAME: features})
+
+
+def score_segment_variants(segment, segment_folds, reference, feature_sets):
+    """Fit each feature set within the same prepared training and validation folds."""
     scores = []
     for fold, validation in reference.groupby("fold"):
         training = segment.loc[segment_folds.ne(fold)]
-        scores.append(score_churn_risk(training, segment.loc[validation.index], features))
-    return reference.assign(**{SPECIALIST_NAME: pd.concat(scores)})
+        validation_rows = segment.loc[validation.index]
+        scores.append(pd.DataFrame({
+            method: score_churn_risk(training, validation_rows, features)
+            for method, features in feature_sets.items()
+        }))
+    return reference.join(pd.concat(scores))
 
 
-def ranking_by_fold(segment_scores):
+def ranking_by_fold(segment_scores, *, methods=METHODS):
     rows = []
     for fold, validation in segment_scores.groupby("fold"):
-        results = {method: average_precision_score(validation["Churn"], validation[method]) for method in METHODS}
+        results = {method: average_precision_score(validation["Churn"], validation[method]) for method in methods}
         rows.append({"fold": fold, "churn_cases": int(validation["Churn"].sum()), **results})
     return pd.DataFrame(rows).set_index("fold")
 
 
-def compare_operating_points(reference_scores, segment_scores):
+def compare_operating_points(reference_scores, segment_scores, *, methods=METHODS):
     reference_points = compare_recall_targets(reference_scores, methods=(CORE_NAME,))
     segment_churn = segment_scores.index[segment_scores["Churn"].eq(1)]
-    rankings = {method: segment_scores.sort_values(method, ascending=False, kind="stable") for method in METHODS}
+    rankings = {method: segment_scores.sort_values(method, ascending=False, kind="stable") for method in methods}
     comparisons = []
     for point in reference_points.itertuples(index=False):
         reference_flagged = reference_scores.loc[reference_scores[CORE_NAME].ge(point.score_cutoff)]
@@ -47,7 +56,7 @@ def compare_operating_points(reference_scores, segment_scores):
         segment_flagged = reference_flagged.loc[reference_flagged[COMPLAINT_FIELD].eq(0)]
         reference_hits = segment_flagged.index.intersection(segment_churn)
         segment_target = len(reference_hits) / len(segment_churn)
-        same_catch = compare_recall_targets(segment_scores, methods=METHODS, recall_targets=(segment_target,))
+        same_catch = compare_recall_targets(segment_scores, methods=methods, recall_targets=(segment_target,))
         same_size_hits = {
             method: ranking.head(len(segment_flagged)).index.intersection(segment_churn)
             for method, ranking in rankings.items()
