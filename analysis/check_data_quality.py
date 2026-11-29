@@ -82,6 +82,28 @@ def consistency_flags(records):
     }
 
 
+def report_repeat_order(raw):
+    # The lags and row ranges below come from inspecting repeat positions in this CSV.
+    lags = (50, 950, 1000)
+    lag_matches = pd.DataFrame({
+        lag: raw.eq(raw.shift(lag)).fillna(False).all(axis=1) for lag in lags
+    })
+    extra_repeats = int(raw.duplicated().sum())
+    aligned_repeats = int(lag_matches.any(axis=1).sum())
+    print("\nOrdered exact repeats (CSV lines count the header as line 1)")
+    print(f"Earlier match at any of the lags {lags}: {aligned_repeats} of {extra_repeats} extra rows")
+    block_size = 22
+    for first_line, second_line in [(952, 1002), (1052, 2052)]:
+        first = raw.iloc[first_line - 2 : first_line - 2 + block_size].reset_index(drop=True)
+        second = raw.iloc[second_line - 2 : second_line - 2 + block_size].reset_index(drop=True)
+        print(
+            f"Lines {first_line}–{first_line + block_size - 1} and "
+            f"{second_line}–{second_line + block_size - 1}: "
+            f"same order and values={first.equals(second)}, "
+            f"distinct rows in first block={len(first.drop_duplicates())}"
+        )
+
+
 def main():
     raw = pd.read_csv(DATA_PATH, dtype="string", keep_default_na=False)
     records, field_audit = audit_fields(raw)
@@ -96,6 +118,7 @@ def main():
                "Development": development}
     print("\nProfile counts")
     print(pd.DataFrame({name: profile_counts(frame) for name, frame in cohorts.items()}).to_string())
+    report_repeat_order(raw)
     print("\nFlags for source review")
     print(pd.DataFrame({name: consistency_flags(frame) for name, frame in cohorts.items()}).to_string())
     print("\nPublished age and age-group pairs")

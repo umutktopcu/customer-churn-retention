@@ -38,11 +38,33 @@ The audit checks the expected headers, missing fields, numeric parsing, finite v
 
 Zero reported calls and zero call duration agree across all records. The 120 rows with more distinct numbers than reported calls would violate a subset relationship if the two fields covered the same events. The public documentation leaves the counting rules unclear. This affects a current model input, so it matters more to the current model than the charge code discrepancy. Preserve the raw counts and request the source definitions before deriving a distinct-numbers-per-call feature or making a permanent correction. Of the 58 flagged development records, one has the churn label.
 
-The CSV has no customer identifier. Identical rows can come from different customers with the same observed values. All rows are retained in the primary analysis, and identical original input profiles stay together in development and validation splits. The 14 profiles with conflicting outcomes are in the non-active records. For the active cohort, the retained training weights are checked below.
-
 An upper-tail check compares the median, 99th percentile, and maximum for each development measurement. For example, the number of distinct called numbers has a median of 26, a 99th percentile of 82, and a maximum of 97. The source supplies no upper limit for that count, so the distribution alone gives no evidence that 97 is an error. Zero calls also accompany zero duration in all 154 such records in the full CSV. Preserve recorded zeros and large values unless the source provides a rule or a corrected value.
 
-## Do these preprocessing choices change the outreach list?
+## Ordered repeats and the cleaning decision
+
+The CSV contains two examples of a block of 22 distinct rows appearing again with identical values and in the same order. Lines 952–973 match lines 1002–1023 and lines 1052–1073 match lines 2052–2073, counting the header as line 1. Of the 300 excess rows, 268 (89.3%) match an earlier row exactly 50, 950, or 1,000 lines away. These offsets describe patterns observed in the file.
+
+For example, lines 2135, 3085, and 3135 all record 244 calls, 16,380 seconds of use, 82 distinct called numbers, 7 texts, and identical values for every other field. Call count and duration in this example are both above the 99th percentile of the development cohort. Single matches can occur across customers, especially with little or no usage. The ordered blocks support treating excess rows as repeated records for this analysis. Customer identity remains unresolved because the CSV has no customer identifier.
+
+For the revised development analysis, retain the first row from each exact match across all 14 fields, including `Churn`. This preserves both outcomes when inputs match and outcomes differ. All 14 such profiles in the full CSV are outside the active cohort. The raw file is preserved, and the published holdout uses the original protocol.
+
+| Cohort | Original rows | Excess rows | Rows after deduplication | Churn cases before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Full CSV | 3,150 | 300 | 2,850 | 495 → 446 |
+| Recorded active | 2,368 | 202 | 2,166 | 125 → 121 |
+| Development | 1,894 | 161 | 1,733 | 100 → 97 |
+
+The comparison keeps the existing five grouped development folds and deduplicates within each partition. Identical input profiles still stay together. Every method ranks the same deduplicated validation records and can select 34 per fold, for 170 selections in total. Fitting the same model with and without repeated training rows isolates the effect of training deduplication on these validation lists.
+
+| Method | Churn cases captured out of 97 | Captured without a complaint | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: |
+| Complaint and usage rule | 63 | 16 | 37.06% | 64.95% |
+| Logistic regression, all training rows | 73 | 26 | 42.94% | 75.26% |
+| Logistic regression, deduplicated training | 73 | 26 | 42.94% | 75.26% |
+
+Deduplicating the training rows changed two selections across the five folds and preserved the same 73 captured cases. The model's 10 additional captures over the rule all came from records without a complaint. With fewer evaluation rows, the earlier 185-selection result and this 170-selection result describe different evaluation lists.
+
+## Earlier training-only sensitivity checks
 
 Both experiments use the existing four-feature logistic model, the same five grouped development folds, and 37 selections per fold. Each experiment changes training only. The validation records and the original holdout definition stay fixed.
 
@@ -55,7 +77,7 @@ Both experiments use the existing four-feature logistic model, the same five gro
 | Equal total weight per profile | 76 | 1 | 1 | 0 |
 | Exclude flagged training records | 76 | 1 | 1 | 0 |
 
-Each alternative improved one development fold by one case and tied in the other four. The exclusion removed 41–52 training rows per fold. Both alternatives are sensitive to a single position near the cutoff. The primary preprocessing choice retains the source data and uses one training weight per row. The frequency mismatch and the meaning of activity status remain questions for the data owner. These development checks do not yield a new holdout estimate.
+Each alternative improved one development fold by one case and tied in the other four. The exclusion removed 41–52 training rows per fold. Both alternatives are sensitive to a single position near the cutoff. The revised development approach gives each retained row equal weight and keeps the flagged counts pending clarification of the source definitions. The frequency mismatch and the meaning of activity status remain questions for the data owner.
 
 ## Reproduce the checks
 
@@ -64,4 +86,5 @@ Use the [data and environment setup](../README.md#reproduce), then run:
 ```bash
 .venv/bin/python analysis/check_data_quality.py
 .venv/bin/python analysis/check_preprocessing_sensitivity.py
+.venv/bin/python analysis/evaluate_deduplicated.py
 ```
