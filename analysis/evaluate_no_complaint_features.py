@@ -73,20 +73,24 @@ def describe_fields(segment):
     print(failure_comparison.to_string())
 
 
-def catch_at_fixed_fold_lists(scores, operating_points):
-    reference_points = operating_points.loc[operating_points["method"].eq(SPECIALIST_NAME)]
+def select_with_fold_limits(scores, method, flags_by_fold):
+    ranked = scores.sort_values(method, ascending=False, kind="stable")
+    position_in_fold = ranked.groupby("fold").cumcount()
+    return ranked.loc[position_in_fold.lt(ranked["fold"].map(flags_by_fold))]
+
+
+def catch_at_fixed_fold_lists(scores, operating_points, *, methods=FEATURE_SETS, reference_method=SPECIALIST_NAME):
+    reference_points = operating_points.loc[operating_points["method"].eq(reference_method)]
     rows = []
     for point in reference_points.itertuples(index=False):
-        reference_flagged = scores.loc[scores[SPECIALIST_NAME].ge(point.score_cutoff)]
+        reference_flagged = scores.loc[scores[reference_method].ge(point.score_cutoff)]
         flags_by_fold = reference_flagged["fold"].value_counts().reindex(scores["fold"].unique(), fill_value=0)
-        for method in FEATURE_SETS:
-            ranked = scores.sort_values(method, ascending=False, kind="stable")
-            position_in_fold = ranked.groupby("fold").cumcount()
-            flags = position_in_fold.lt(ranked["fold"].map(flags_by_fold))
+        for method in methods:
+            selected = select_with_fold_limits(scores, method, flags_by_fold)
             rows.append({
                 "method": method,
                 "reference_churn_caught": point.churn_caught,
-                "churn_caught": int(ranked.loc[flags, "Churn"].sum()),
+                "churn_caught": int(selected["Churn"].sum()),
             })
     return pd.DataFrame(rows)
 

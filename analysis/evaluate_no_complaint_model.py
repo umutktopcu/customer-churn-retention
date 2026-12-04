@@ -24,12 +24,14 @@ def score_specialist_folds(development, reference_scores):
     return score_segment_variants(segment, segment_folds, reference, {SPECIALIST_NAME: features})
 
 
-def score_segment_variants(segment, segment_folds, reference, feature_sets):
+def score_segment_variants(segment, segment_folds, reference, feature_sets, *, transform_fold=None):
     """Fit each feature set within the same prepared training and validation folds."""
     scores = []
     for fold, validation in reference.groupby("fold"):
         training = segment.loc[segment_folds.ne(fold)]
         validation_rows = segment.loc[validation.index]
+        if transform_fold is not None:
+            training, validation_rows = transform_fold(training, validation_rows)
         scores.append(pd.DataFrame({
             method: score_churn_risk(training, validation_rows, features)
             for method, features in feature_sets.items()
